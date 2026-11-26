@@ -1,5 +1,20 @@
 # Simple OpenID Connect (OIDC / SSO)
 
+> **Power Labs fork** of [cavefire/hass-openid](https://github.com/cavefire/hass-openid) 1.4.2, with fixes for
+> Home Assistant 2026.10/2026.11 that are not in an upstream release yet:
+>
+> - [#101](https://github.com/cavefire/hass-openid/pull/101): pass the request origin to the IndieAuth checks
+>   (HA 2026.11 returned HTTP 500 on `/auth/openid/authorize`).
+> - [#102](https://github.com/cavefire/hass-openid/pull/102): wait for the logout dialog to close before redirecting to
+>   the IdP (logout stayed on Home Assistant with revoked tokens).
+> - A login page that the frontend did not open in the same tab (back button after logging in or out, a restored tab)
+>   restarts from `/` instead of ending in "Unable to connect to Home Assistant".
+> - `authorize.js` and `logout.js` are loaded with a content hash in the URL, so browsers pick up changes.
+>
+> Install: HACS → ⋮ → Custom repositories → `https://github.com/PowerLabs-be/hass-openid`, type Integration. It uses
+> the same `openid` domain as upstream, so remove the upstream repository in HACS first (the config entry stays), then
+> install this one and restart Home Assistant. Switch back once upstream has released these fixes.
+
 This integration allows Home Assistant to authenticate users via an OpenID Connect (OIDC) provider. It supports the authorization code flow and integrates seamlessly with Home Assistant's authentication system.
 
 Selection of commonly used OpenID Connect providers:

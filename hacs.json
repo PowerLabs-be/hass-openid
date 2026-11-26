@@ -1,5 +1,5 @@
 {
-  "name": "Simple OpenID Connect (OIDC / SSO)",
+  "name": "Simple OpenID Connect (OIDC / SSO) - Power Labs fork",
   "homeassistant": "2025.3.0",
   "render_readme": true
 }

@@ -9,9 +9,9 @@
     "auth",
     "http"
   ],
-  "documentation": "https://github.com/cavefire/hass-openid",
+  "documentation": "https://github.com/PowerLabs-be/hass-openid",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/cavefire/hass-openid/issues",
+  "issue_tracker": "https://github.com/PowerLabs-be/hass-openid/issues",
   "requirements": [],
-  "version": "1.4.0"
+  "version": "1.4.2-powerlabs.1"
 }
