@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 from pathlib import Path
 from typing import Any
@@ -351,7 +352,14 @@ async def _async_setup_shared(hass: HomeAssistant) -> None:
         ]
     )
 
-    add_extra_js_url(hass, "/openid/logout.js")
+    # Version the logout.js URL with a hash of the file. It is served with long cache
+    # headers, so without this browsers keep running an old copy after it changes.
+    logout_js = await asyncio.to_thread(
+        (Path(__file__).parent / "logout.js").read_bytes
+    )
+    add_extra_js_url(
+        hass, f"/openid/logout.js?v={hashlib.sha256(logout_js).hexdigest()[:12]}"
+    )
 
     hass.http.register_view(openid_views.OpenIDAuthorizeView(hass))
     hass.http.register_view(openid_views.OpenIDCallbackView(hass))

@@ -2,6 +2,7 @@
 
 import base64
 from contextlib import suppress
+import hashlib
 import html
 from http import HTTPStatus
 from ipaddress import IPv4Address, IPv6Address, ip_address
@@ -47,6 +48,15 @@ def _read_file_content(path: Path) -> str:
     """Read file content."""
     with path.open(encoding="utf-8") as f:
         return f.read()
+
+
+# Version the injected authorize.js URL with a hash of the file. The static path is
+# served without Cache-Control, so browsers cache it heuristically and keep running
+# an old copy after the file changed.
+def _read_login_page(path: Path) -> tuple[str, str]:
+    """Read the login page and a short hash of authorize.js."""
+    js = (Path(__file__).parent / "authorize.js").read_bytes()
+    return _read_file_content(path), hashlib.sha256(js).hexdigest()[:12]
 
 
 def _extract_request_ip(request: Request) -> RequestIP | None:
@@ -180,12 +190,15 @@ def override_authorize_route(hass: HomeAssistant) -> None:
             if isinstance(response, FileResponse):
                 path = response._path  # noqa: SLF001
                 try:
-                    text = await hass.async_add_executor_job(_read_file_content, path)
+                    text, js_version = await hass.async_add_executor_job(
+                        _read_login_page, path
+                    )
                     # Inject in <head>: the frontend bundle is loaded via dynamic
                     # import() and can call /auth/login_flow before a script at
                     # the end of <body> has run.
+                    src = f"/openid/authorize.js?v={js_version}"
                     text = text.replace(
-                        "</head>", '<script src="/openid/authorize.js"></script></head>'
+                        "</head>", f'<script src="{src}"></script></head>'
                     )
                     return Response(text=text, content_type="text/html")
                 except (OSError, UnicodeDecodeError):
