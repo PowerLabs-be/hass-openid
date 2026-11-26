@@ -1,3 +1,46 @@
+// Restart a stale login page.
+// Since HA 2026.10 the frontend stores its PKCE verifier in sessionStorage under hass_oauth_state_<nonce> before it
+// opens this page, and only redeems the login code if that key is still there. A login page the frontend did not
+// open in this tab (back button after logging in or out, a restored or old tab) has no key, so the login always ends
+// in "Unable to connect to Home Assistant". Send such a page back to the frontend root, which starts a fresh login.
+(function () {
+  const restartIfStale = () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const state = params.get('state');
+      // Only the web frontend of this instance (the companion apps use their own client_id and no nonce).
+      if (!state || params.get('client_id') !== `${window.location.origin}/`) {
+        return;
+      }
+      const decoded = JSON.parse(atob(state.replace(/-/g, '+').replace(/_/g, '/')));
+      if (!decoded || !decoded.nonce) {
+        return;
+      }
+      if (window.sessionStorage.getItem(`hass_oauth_state_${decoded.nonce}`) !== null) {
+        return;
+      }
+      // Never loop: at most one restart per 15 s in this tab.
+      const last = Number(window.sessionStorage.getItem('openid_stale_restart') || 0);
+      if (Date.now() - last < 15000) {
+        console.warn('hass-openid: login state missing again, not restarting');
+        return;
+      }
+      window.sessionStorage.setItem('openid_stale_restart', String(Date.now()));
+      console.info('hass-openid: stale login page (no stored login state), restarting from /');
+      window.location.replace('/');
+    } catch (err) {
+      console.warn('hass-openid: stale login check failed', err);
+    }
+  };
+  restartIfStale();
+  // A page restored from the back/forward cache doesn't run its scripts again.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      restartIfStale();
+    }
+  });
+})();
+
 const originalFetch = window.fetch;
 
 window.fetch = async (...args) => {
