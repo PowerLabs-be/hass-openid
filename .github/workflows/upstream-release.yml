@@ -1,0 +1,49 @@
+name: Upstream release check
+
+# Daily: is upstream's latest release (cavefire/hass-openid) in this fork? If
+# not, merge it into branch upstream/<tag> and open an issue (see
+# .github/scripts/upstream-release.sh). Upstream's own workflows are disabled in
+# this fork's Actions settings.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only show what would happen (no branch, no issue)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # push the upstream/<tag> branch
+  issues: write # open the issue
+  actions: write # re-enable this workflow, see the last step
+
+concurrency:
+  group: upstream-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: cavefire/hass-openid
+      NOTIFY_USER: ${{ vars.NOTIFY_USER }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Compare with upstream's latest release
+        run: bash .github/scripts/upstream-release.sh
+
+      # GitHub disables scheduled workflows in public repositories after 60 days
+      # without activity. Enabling the (already enabled) workflow restarts that
+      # count.
+      - name: Keep the schedule alive
+        if: always()
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/upstream-release.yml/enable"
