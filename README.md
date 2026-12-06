@@ -1,6 +1,6 @@
 # Simple OpenID Connect (OIDC / SSO)
 
-> **Power Labs fork** of [cavefire/hass-openid](https://github.com/cavefire/hass-openid) 1.4.3, with fixes for
+> **Power Labs fork** of [cavefire/hass-openid](https://github.com/cavefire/hass-openid) 1.4.5, with fixes for
 > Home Assistant 2026.10/2026.11 that are not in an upstream release yet:
 >
 > - [#102](https://github.com/cavefire/hass-openid/pull/102): wait for the logout dialog to close before redirecting to
